@@ -4,7 +4,7 @@ const TZ='Australia/Adelaide';
 const HOME={lat:-34.93,lon:138.60};
 const Chance=Object.freeze({UNKNOWN:'UNKNOWN',NO:'NO',SLIM:'SLIM',MAYBE:'MAYBE',GOOD:'GOOD',ON:'ON'});
 const Now=Object.freeze({UNKNOWN:'UNKNOWN',QUIET:'QUIET',BUILDING:'BUILDING',ON:'ON'});
-const View=Object.freeze({SIMPLE:'SIMPLE',DETAILED:'DETAILED'});
+const View=Object.freeze({TONIGHT:'TONIGHT',PAST:'PAST',DETAILED:'DETAILED'});
 const Source=Object.freeze({LIVE:'LIVE',SAVED:'SAVED',FILE:'FILE'});
 const FEEDS={
  kpFc:'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json',
@@ -149,11 +149,15 @@ function render(){
 
 /* ---------- views ---------- */
 const OLD=['storms','prior','where'];
-function setView(v){const d=v===View.DETAILED;$('simple').hidden=d;$('detail').hidden=!d;document.body.classList.toggle('detail',d);if(d){if(!OLD.includes(location.hash.slice(1)))location.hash='prior';else dispatchEvent(new Event('hashchange'))}else if(OLD.includes(location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0)}
+function viewFromHash(){const h=location.hash.slice(1);return h==='past'?View.PAST:OLD.includes(h)?View.DETAILED:View.TONIGHT}
+function applyView(v){const inDetail=v!==View.TONIGHT;$('simple').hidden=inDetail;$('detail').hidden=!inDetail;document.body.classList.toggle('detail',v===View.DETAILED);document.body.classList.toggle('past',v===View.PAST);$('back-row').hidden=v!==View.DETAILED;for(const b of document.querySelectorAll('.tabs [role=tab]'))b.setAttribute('aria-selected',String(b.dataset.v===v))}
+function setView(v){const h=location.hash.slice(1);const want=v===View.PAST?'past':v===View.DETAILED?(OLD.includes(h)?h:'prior'):'';if(h!==want){if(want)location.hash=want;else history.replaceState(null,'',location.pathname+location.search)}applyView(v);scrollTo(0,0)}
+addEventListener('hashchange',()=>applyView(viewFromHash()));
+for(const b of document.querySelectorAll('.tabs [role=tab]'))b.addEventListener('click',()=>setView(b.dataset.v));
 $('to-detail').addEventListener('click',()=>setView(View.DETAILED));
-$('to-simple').addEventListener('click',()=>setView(View.SIMPLE));
+$('to-simple').addEventListener('click',()=>setView(View.TONIGHT));
 $('refresh').addEventListener('click',fetchAll);
-setView(OLD.includes(location.hash.slice(1))?View.DETAILED:View.SIMPLE);
+applyView(viewFromHash());
 render();fetchAll();
 setInterval(fetchAll,15*6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(lastTry||0)>5*6e4)fetchAll()});

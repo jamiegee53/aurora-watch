@@ -90,6 +90,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 .foot{font-size:14px;color:var(--mute);margin:22px 0 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .foot button{font-size:14px;min-height:40px}
 h2.s{font-size:20px;margin:26px 0 8px}
+.tabs{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;padding-top:8px;padding-bottom:8px}
+.tabs button{flex:1 1 0;background:transparent;color:var(--mute);border:1px solid var(--line);min-height:40px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--green);color:var(--band);border-color:var(--green)}
+body.past nav[aria-label=Pages]{display:none}
+#back-row[hidden]{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -99,6 +105,7 @@ h2.s{font-size:20px;margin:26px 0 8px}
 <div class="wrap"><h1>Aurora watch, Adelaide</h1><p>Can you see the southern lights from Adelaide tonight?</p></div>
 </header>
 <main>
+<div class="tabs"><div class="wrap" role="tablist" aria-label="Views"><button role="tab" type="button" data-v="TONIGHT" aria-selected="true">Tonight</button><button role="tab" type="button" data-v="PAST" aria-selected="false">Past storms</button></div></div>
 <section id="simple"><div class="wrap">
 
 <div class="hero t-UNKNOWN" id="hero" aria-live="polite">
@@ -128,7 +135,7 @@ h2.s{font-size:20px;margin:26px 0 8px}
 
 </div></section>
 <div id="detail" hidden><div class="wrap">
-<p style="margin:14px 0 0"><button class="ghost" id="to-simple" type="button">← Back to the simple view</button></p>
+<p id="back-row" style="margin:14px 0 0"><button class="ghost" id="to-simple" type="button">← Back to the simple view</button></p>
 
 <section class="view" id="v-storms">
 <h2>Upcoming storm signals</h2>
@@ -386,7 +393,7 @@ const TZ='Australia/Adelaide';
 const HOME={lat:-34.93,lon:138.60};
 const Chance=Object.freeze({UNKNOWN:'UNKNOWN',NO:'NO',SLIM:'SLIM',MAYBE:'MAYBE',GOOD:'GOOD',ON:'ON'});
 const Now=Object.freeze({UNKNOWN:'UNKNOWN',QUIET:'QUIET',BUILDING:'BUILDING',ON:'ON'});
-const View=Object.freeze({SIMPLE:'SIMPLE',DETAILED:'DETAILED'});
+const View=Object.freeze({TONIGHT:'TONIGHT',PAST:'PAST',DETAILED:'DETAILED'});
 const Source=Object.freeze({LIVE:'LIVE',SAVED:'SAVED',FILE:'FILE'});
 const FEEDS={
  kpFc:'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json',
@@ -531,11 +538,15 @@ function render(){
 
 /* ---------- views ---------- */
 const OLD=['storms','prior','where'];
-function setView(v){const d=v===View.DETAILED;$('simple').hidden=d;$('detail').hidden=!d;document.body.classList.toggle('detail',d);if(d){if(!OLD.includes(location.hash.slice(1)))location.hash='prior';else dispatchEvent(new Event('hashchange'))}else if(OLD.includes(location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0)}
+function viewFromHash(){const h=location.hash.slice(1);return h==='past'?View.PAST:OLD.includes(h)?View.DETAILED:View.TONIGHT}
+function applyView(v){const inDetail=v!==View.TONIGHT;$('simple').hidden=inDetail;$('detail').hidden=!inDetail;document.body.classList.toggle('detail',v===View.DETAILED);document.body.classList.toggle('past',v===View.PAST);$('back-row').hidden=v!==View.DETAILED;for(const b of document.querySelectorAll('.tabs [role=tab]'))b.setAttribute('aria-selected',String(b.dataset.v===v))}
+function setView(v){const h=location.hash.slice(1);const want=v===View.PAST?'past':v===View.DETAILED?(OLD.includes(h)?h:'prior'):'';if(h!==want){if(want)location.hash=want;else history.replaceState(null,'',location.pathname+location.search)}applyView(v);scrollTo(0,0)}
+addEventListener('hashchange',()=>applyView(viewFromHash()));
+for(const b of document.querySelectorAll('.tabs [role=tab]'))b.addEventListener('click',()=>setView(b.dataset.v));
 $('to-detail').addEventListener('click',()=>setView(View.DETAILED));
-$('to-simple').addEventListener('click',()=>setView(View.SIMPLE));
+$('to-simple').addEventListener('click',()=>setView(View.TONIGHT));
 $('refresh').addEventListener('click',fetchAll);
-setView(OLD.includes(location.hash.slice(1))?View.DETAILED:View.SIMPLE);
+applyView(viewFromHash());
 render();fetchAll();
 setInterval(fetchAll,15*6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(lastTry||0)>5*6e4)fetchAll()});

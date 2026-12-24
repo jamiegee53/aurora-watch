@@ -27,3 +27,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 .foot{font-size:14px;color:var(--mute);margin:22px 0 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .foot button{font-size:14px;min-height:40px}
 h2.s{font-size:20px;margin:26px 0 8px}
+.tabs{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:6px;padding-top:8px;padding-bottom:8px}
+.tabs button{flex:1 1 0;background:transparent;color:var(--mute);border:1px solid var(--line);min-height:40px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--green);color:var(--band);border-color:var(--green)}
+body.past nav[aria-label=Pages]{display:none}
+#back-row[hidden]{display:none}

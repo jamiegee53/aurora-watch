@@ -7,7 +7,7 @@ def rep(a,b,count=1):
 rep('</style>',css+'</style>')
 rep('<title>Aurora watch, Adelaide</title>','<title>Aurora watch, Adelaide</title>\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Aurora">')
 rep('<p>Turn a solar storm signal into odds, then into a decision about where to drive.</p>','<p>Can you see the southern lights from Adelaide tonight?</p>')
-rep('<main><div class="wrap">\n','<main>\n'+simple+'<div id="detail" hidden><div class="wrap">\n<p style="margin:14px 0 0"><button class="ghost" id="to-simple" type="button">← Back to the simple view</button></p>\n')
+rep('<main><div class="wrap">\n','<main>\n'+simple+'<div id="detail" hidden><div class="wrap">\n<p id="back-row" style="margin:14px 0 0"><button class="ghost" id="to-simple" type="button">← Back to the simple view</button></p>\n')
 rep('</div></main>\n<nav aria-label="Pages">','</div>\n<nav aria-label="Pages">')
 rep('</nav>\n\n<script>','</nav>\n</div></main>\n\n<script>')
 rep("out.push(readNoaa(f.name,JSON.parse(await f.text())))","{const j=JSON.parse(await f.text());window.__auroraIngest&&window.__auroraIngest(f.name,j);out.push(readNoaa(f.name,j))}")
