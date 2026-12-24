@@ -451,11 +451,11 @@ function parse(kind,j){
  return[]}
 function ingest(name,j,src=Source.FILE){const kind=kindOf(j);if(!kind)return null;const data=parse(kind,j);if(!data.length)return null;const rec={t:Date.now(),data};keep.set(kind,rec);state[kind]={...rec,src};render();return kind}
 window.__auroraIngest=(n,j)=>ingest(n,j,Source.FILE);
-let lastTry=null,lastFail=0;
+let lastTry=null,lastFail=0,loading=false;
 async function fetchAll(){
- lastTry=Date.now();lastFail=0;$('upd').textContent='Checking…';
+ lastTry=Date.now();lastFail=0;loading=true;render();$('upd').textContent='Checking…';
  await Promise.allSettled(Object.entries(FEEDS).map(async([k,u])=>{try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();const kind=kindOf(j);if(kind!==k)throw 0;const data=parse(k,j);if(!data.length)throw 0;const rec={t:Date.now(),data};keep.set(k,rec);state[k]={...rec,src:Source.LIVE}}catch(e){lastFail++}}));
- render()}
+ loading=false;render()}
 
 /* ---------- judging ---------- */
 function chanceOfKp(k){if(k===null||k===undefined)return Chance.UNKNOWN;if(k>=6.67)return Chance.GOOD;if(k>=5.67)return Chance.MAYBE;if(k>=4.67)return Chance.SLIM;return Chance.NO}
@@ -498,11 +498,12 @@ function render(){
   [Chance.NO]:'The forecast is quiet. There won’t be anything to see from here.',
   [Chance.UNKNOWN]:'The forecast didn’t load. Try again a bit later.'};
  $('h-say').textContent=SAY[c];
+ if(c===Chance.UNKNOWN&&loading){$('h-word').textContent='Checking the forecast…';$('h-say').textContent='This takes a few seconds.';$('h-i').innerHTML=''}
  let why;
  if(c===Chance.UNKNOWN)why=`<p>This page gets its forecast from the US space weather forecasters (NOAA). It couldn’t reach them just now.</p><p>If this keeps happening, the page may be open inside the Claude app, which blocks it from reaching other websites. It works when opened from its own web address.</p>`;
  else if(c===Chance.ON)why=`<p>Space weather satellites show a strong storm happening right now (storm level Kp ${ns.kNow.toFixed(1)} on a 0 to 9 scale), and it’s dark here.</p><p>Storms like this can fade within an hour, so it’s worth going now rather than later.</p>${KP_TABLE}`;
  else why=`<p>This comes from the US space weather forecasters’ 3-day outlook (NOAA). They rate how strong a storm will be on a 0 to 9 scale called Kp. The highest they forecast while it’s dark here tonight is <b>Kp ${nk0.k.toFixed(1)}</b>.</p>${KP_TABLE}<p>Forecasts a day or more ahead are rough. The arrival time of a solar storm can be out by about half a day, and whether it’s strong enough is only known 15 to 60 minutes before it reaches us, when it passes a satellite between us and the Sun.</p><p class="small mute">Kp levels for Adelaide follow the Bureau of Meteorology’s aurora guide. ${state.kpFc?.src===Source.LIVE?'Forecast checked '+ago(state.kpFc.t)+'.':state.kpFc?'Forecast saved '+ago(state.kpFc.t)+'.':''}</p>`;
- $('h-more').innerHTML=more('hero',why);
+ $('h-more').innerHTML=(c===Chance.UNKNOWN&&loading)?'':more('hero',why);
 
  const facts=[];
  if(t0.a!==null)facts.push(['When',`Dark from ${tm(t0.a)} to ${tm(t0.b)}`,'dark','<p>The sky has to be properly dark to see the lights, which is once the Sun is well below the horizon (more than 12° down). Your phone works this out itself, so it’s always right even when the forecast won’t load.</p>']);
@@ -515,7 +516,7 @@ function render(){
  facts.push(['Right now',NOW_TXT[ns.s],'now',ns.s===Now.UNKNOWN?'<p>The live satellite readings didn’t load.</p>':`<p>Satellites about 1.5 million km away, towards the Sun, measure the solar wind before it reaches us. Storms build when it’s fast and its magnetic field points south.</p><table><tbody>${ns.v!==null?`<tr><td>Speed</td><td>${Math.round(ns.v)} km/s</td></tr>`:''}${ns.bz!=null?`<tr><td>Field direction (Bz)</td><td>${ns.bz.toFixed(1)} nT ${ns.bz<=-10?'(south, storm-driving)':ns.bz<0?'(slightly south)':'(north, calm)'}</td></tr>`:''}${ns.kNow!=null?`<tr><td>Storm level now</td><td>Kp ${ns.kNow.toFixed(1)}</td></tr>`:''}</tbody></table>${mins?`<p>At this speed, what the satellites see now reaches Earth in about <b>${mins} minutes</b>.</p>`:''}`]);
  $('facts').innerHTML=facts.map(([k,v,id,m])=>`<li><span class="k">${k}</span><span>${esc(v)} ${info(id)}${more(id,m)}</span></li>`).join('');
 
- $('nights').innerHTML=nights.map((w,i)=>{const nk=nightKp(w);const ch=nk?chanceOfKp(nk.k):Chance.UNKNOWN;return`<div class="night t-${ch}"><div class="d">${i===0?'Tonight':esc(fmtD.format(new Date(w.noon)))+' night'}</div><div class="w">${WORDS[ch][1]}</div><span class="dot" aria-hidden="true"></span></div>`}).join('');
+ $('nights').innerHTML=nights.map((w,i)=>{const nk=nightKp(w);const ch=nk?chanceOfKp(nk.k):Chance.UNKNOWN;return`<div class="night t-${ch}"><div class="d">${i===0?'Tonight':esc(fmtD.format(new Date(w.noon)))+' night'}</div><div class="w">${ch===Chance.UNKNOWN&&loading?'Checking…':WORDS[ch][1]}</div><span class="dot" aria-hidden="true"></span></div>`}).join('');
 
  $('w-i').innerHTML=info('where');
  $('w-more').innerHTML=more('where','<p>Driving south hardly brings you closer to the lights. What matters is getting away from city lights to a place with a clear, low view to the south.</p><p>Face south, a little to the right of due south. The lights usually show as a glow or tall stripes low on the horizon. To the eye they can look grey or pale; a phone photo often shows green and pink.</p><p>A firm “it’s on” only comes 15 to 60 minutes ahead, so the nearer spots are the ones you can reach in time.</p>');
