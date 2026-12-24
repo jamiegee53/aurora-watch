@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurora watch, Adelaide</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aurora">
+<meta name="claude:search" content="A phone-sized aurora app for South Australia. Its simple view gives one plain answer for tonight, the next three nights, clouds, Moon and where to go, with the reasoning behind small info buttons. A detailed view has three tabs: upcoming storm signals, a historical prior that turns a solar storm forecast into odds of a strong geomagnetic storm, and a map of dark sites around Adelaide with drive times. Night-sky colours with aurora green accents, charts of past storms against their speed. Also called an aurora forecast, space weather tracker or southern lights planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f4,#0a1214);--panel:light-dark(#ffffff,#122024);--line:light-dark(#d5ded9,#22363a);--ink:light-dark(#0f1d1c,#e7f2ee);--mute:light-dark(#566a66,#93aaa4);--green:light-dark(#0a8f5c,#3be39a);--red:light-dark(#c8324f,#ff6b86);--gold:light-dark(#9a6a00,#f2c14e);--band:light-dark(#0f2a26,#061012)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,6vw,46px)}h2{font-size:22px;margin:28px 0 10px}h3{font-size:17px;margin:0 0 6px}
+a{color:var(--green)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+header{background:var(--band);color:#e7f2ee;padding:22px 16px 18px;position:relative;overflow:hidden}
+header .wrap{position:relative}
+header p{margin:6px 0 0;color:#a9c3bc;max-width:60ch}
+header svg.curtain{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+main .wrap{padding-top:18px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;text-decoration:none;color:var(--mute);font-size:13px;font-weight:600}
+nav a svg{width:22px;height:22px;margin-bottom:3px}
+nav a[aria-current=page]{color:var(--green)}
+section.view{display:none}section.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.big{font-family:Sora,Inter,sans-serif;font-size:clamp(44px,12vw,72px);font-weight:600;line-height:1;color:var(--green)}
+.big small{font-size:18px;color:var(--mute);font-weight:500;margin-left:6px}
+.mute{color:var(--mute)}.small{font-size:13px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select,button,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;width:100%}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--green)}
+input[type=checkbox]{width:auto;min-height:auto}
+button{background:var(--green);color:var(--band);border:0;font-weight:600;cursor:pointer;width:auto;padding:8px 16px}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 140px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1 1 auto}
+.seg button[aria-pressed=false]{background:transparent;color:var(--ink);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600}
+.ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.no{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.meh{background:color-mix(in srgb,var(--gold) 18%,transparent);color:var(--gold)}
+.note{border-left:3px solid var(--gold);padding:8px 12px;background:color-mix(in srgb,var(--gold) 8%,transparent);border-radius:6px;font-size:14px}
+.math{overflow-x:auto;padding:4px 0}
+svg text{fill:var(--mute);font:12px Inter,sans-serif}
+svg .lab{fill:var(--ink);font-weight:600}
+.chart{width:100%;display:block}
+.bars div.r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.bars .t{height:16px;background:var(--line);border-radius:4px;overflow:hidden}.bars .f{height:100%;background:var(--green)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{padding-bottom:24px}body.detail{padding-bottom:84px}
+#detail[hidden],#simple[hidden]{display:none}
+.hero{border-radius:18px;padding:20px 18px;margin:14px 0;border:1px solid var(--line);background:var(--panel);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0 auto 0 0;width:8px;background:var(--tone,var(--mute))}
+.hero .word{font-family:Sora,Inter,sans-serif;font-size:clamp(32px,9vw,48px);font-weight:600;line-height:1.05;color:var(--tone,var(--ink));display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero p{font-size:18px;margin:10px 0 0}
+.t-NO{--tone:var(--mute)}.t-SLIM{--tone:var(--gold)}.t-MAYBE{--tone:var(--gold)}.t-GOOD{--tone:var(--green)}.t-ON{--tone:var(--red)}.t-UNKNOWN{--tone:var(--mute)}
+.facts{list-style:none;margin:0;padding:0}
+.facts li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}
+.facts li:last-child{border-bottom:0}
+.facts .k{color:var(--mute);font-size:15px;padding-top:2px}
+.nights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.night{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center}
+.night .d{font-size:14px;color:var(--mute);font-weight:600}
+.night .w{font-weight:600;font-size:16px;margin-top:6px;color:var(--tone,var(--ink))}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--tone,var(--mute));margin-top:8px}
+button.i{background:transparent;border:0;padding:0;min-height:32px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--mute);vertical-align:middle;flex:0 0 auto;cursor:pointer}
+button.i svg{width:22px;height:22px}
+button.i[aria-expanded=true]{color:var(--green)}
+.more{font-size:15px;line-height:1.55;color:var(--ink);background:color-mix(in srgb,var(--green) 7%,var(--panel));border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0 0}
+.more p{margin:0 0 8px;font-size:15px}.more p:last-child{margin:0}
+.more table{font-size:14px;margin:6px 0}
+.spot{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.spot:last-child{border-bottom:0}
+.spot b{font-size:17px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:10px;background:var(--green);color:var(--band);font-weight:600;text-decoration:none;white-space:nowrap}
+.foot{font-size:14px;color:var(--mute);margin:22px 0 8px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.foot button{font-size:14px;min-height:40px}
+h2.s{font-size:20px;margin:26px 0 8px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+<svg class="curtain" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C60 30 120 90 200 50 S320 20 400 60 L400 0 L0 0Z" fill="#3be39a" opacity=".18"/><path d="M0 85 C80 55 150 100 230 70 S340 45 400 80 L400 0 L0 0Z" fill="#3be39a" opacity=".10"/><path d="M0 40 C90 10 170 55 260 25 S360 10 400 30 L400 0 L0 0Z" fill="#ff6b86" opacity=".12"/></svg>
+<div class="wrap"><h1>Aurora watch, Adelaide</h1><p>Can you see the southern lights from Adelaide tonight?</p></div>
+</header>
+<main>
+<section id="simple"><div class="wrap">
+
+<div class="hero t-UNKNOWN" id="hero" aria-live="polite">
+<div class="word"><span id="h-word">Checking…</span><span id="h-i"></span></div>
+<p id="h-say">Looking up tonight's forecast.</p>
+<div id="h-more"></div>
+</div>
+
+<div class="card">
+<ul class="facts" id="facts"></ul>
+</div>
+
+<h2 class="s">The next few nights</h2>
+<div class="nights" id="nights"></div>
+
+<h2 class="s">Where to go when it's on <span id="w-i"></span></h2>
+<div id="w-more"></div>
+<div class="card" id="spots"></div>
+
+<div class="foot">
+<span id="upd">Not checked yet.</span>
+<button class="ghost" id="refresh" type="button">Check again</button>
+<span id="home-i"></span>
+</div>
+<div id="home-more"></div>
+<p class="foot"><button class="ghost" id="to-detail" type="button">Detailed view</button></p>
+
+</div></section>
+<div id="detail" hidden><div class="wrap">
+<p style="margin:14px 0 0"><button class="ghost" id="to-simple" type="button">← Back to the simple view</button></p>
+
+<section class="view" id="v-storms">
+<h2>Upcoming storm signals</h2>
+<p class="mute">Add what NOAA, BoM or DONKI report about an incoming CME. Each signal gets odds from the historical prior, its arrival time in Adelaide, and whether that falls in darkness.</p>
+<div class="card">
+<h3>Add a signal</h3>
+<div class="row">
+<div><label for="s-name">Name</label><input id="s-name" placeholder="e.g. Halo CME from AR 4321"></div>
+<div><label for="s-launch">CME launch (your phone's time)</label><input id="s-launch" type="datetime-local"></div>
+<div><label for="s-arrive">Predicted arrival (your phone's time)</label><input id="s-arrive" type="datetime-local"></div>
+</div>
+<div class="row">
+<div><label for="s-width">Width</label><select id="s-width"><option value="HALO">Halo</option><option value="ANY" selected>Not sure</option><option value="NOT_HALO">Partial or narrow</option></select></div>
+<div><label for="s-hit">Chance it hits Earth (%)</label><input id="s-hit" type="number" min="0" max="100" value="80"></div>
+<div><button id="s-add" type="button">Add signal</button></div>
+</div>
+<p class="small mute" id="s-msg"></p>
+</div>
+<div id="s-list"></div>
+
+<h2>Countdown from L1</h2>
+<div class="card">
+<div class="row"><div><label for="c-v">Solar wind speed at L1: <span id="c-vv"></span> km/s</label><input id="c-v" type="range" min="300" max="2000" step="10" value="600"></div></div>
+<p><span class="big" id="c-min"></span><span class="mute"> minutes from L1 to Earth</span></p>
+<div class="math" id="m-l1"></div>
+</div>
+
+<h2>Live NOAA data</h2>
+<div class="card">
+<p class="note">This page can't fetch NOAA's feeds itself: pages on claude.ai are blocked from contacting other sites. To use live numbers, open a feed in Safari, save it to Files, and load it here. Your Python server is the permanent fix.</p>
+<label for="f-json">Load a NOAA SWPC JSON file</label>
+<input id="f-json" type="file" accept=".json,application/json" multiple>
+<p class="small mute">Files loaded here also feed the simple view, so you can preview it inside Claude. Understood: <code>ovation_aurora_latest.json</code>, <code>planetary_k_index_1m.json</code>, the Kp forecast product, and the <code>rtsw</code> magnetic field and wind files. The parser looks for the usual field names and says what it found; it has not been tested against today's files.</p>
+<div id="f-out"></div>
+<p class="small mute">Snapshot, not live: NOAA's 3-day forecast issued 23 Dec 2026 00:30 UTC put the peak at about Kp 5 on 24 Dec 03:00 to 06:00 UT, which is 1:30 to 4:30 pm in Adelaide, in daylight.</p>
+</div>
+</section>
+
+<section class="view" id="v-prior">
+<h2>Historical prior</h2>
+<p class="mute">Of the Earth-arriving CMEs most like your signal, how many drove a strong storm? Built from 644 near-Earth ICMEs, 1996 to mid-2026.</p>
+<div class="grid">
+<div class="card">
+<label>Signal speed, Sun to Earth</label>
+<div class="seg" id="p-mode"><button type="button" data-v="SPEED" aria-pressed="true">Speed</button><button type="button" data-v="HOURS" aria-pressed="false">Transit hours</button></div>
+<div id="p-speed-box"><label for="p-v">Transit speed: <span id="p-vv"></span> km/s</label><input id="p-v" type="range" min="300" max="2200" step="10" value="800"></div>
+<div id="p-hours-box" hidden><label for="p-h">Launch to arrival: <span id="p-hv"></span> hours</label><input id="p-h" type="range" min="18" max="140" step="1" value="52"></div>
+<label for="p-w">Width</label>
+<select id="p-w"><option value="ANY">Any</option><option value="HALO">Halo only</option><option value="NOT_HALO">Not halo</option></select>
+<label for="p-t">Storm threshold</label>
+<select id="p-t"><option value="-50">Dst at or below −50 nT (moderate)</option><option value="-100" selected>Dst at or below −100 nT (intense)</option><option value="-200">Dst at or below −200 nT (severe)</option></select>
+<label for="p-k">Match window: within ±<span id="p-kv"></span>% of the speed</label>
+<input id="p-k" type="range" min="10" max="60" step="5" value="25">
+</div>
+<div class="card">
+<div class="big" id="p-big"></div>
+<p id="p-say"></p>
+<p class="small mute" id="p-ci"></p>
+<div class="math" id="m-post"></div>
+</div>
+</div>
+<div class="card">
+<h3>Past storms against speed</h3>
+<p class="small mute">Each dot is one CME that reached Earth. Green dots are halos. The band is your match window, the dashed line your threshold.</p>
+<svg class="chart" id="p-chart" height="300" role="img" aria-label="Scatter of storm strength against CME transit speed"></svg>
+</div>
+<div class="card bars">
+<h3>Share reaching the threshold, by speed</h3>
+<div id="p-bars"></div>
+</div>
+<div class="card">
+<h3>From prior to a decision</h3>
+<div class="row">
+<div><label for="d-hit">Chance it hits Earth: <span id="d-hitv"></span>%</label><input id="d-hit" type="range" min="0" max="100" value="80"></div>
+<div><label for="d-clear">Chance of clear sky: <span id="d-clearv"></span>%</label><input id="d-clear" type="range" min="0" max="100" value="60"></div>
+</div>
+<div class="math" id="m-go"></div>
+<div id="d-sites"></div>
+<p class="small mute">C/L is what a wasted trip costs you relative to what a sighting is worth. The values are my guesses; change them to yours.</p>
+</div>
+<div class="note">Read with care. The rows were transcribed by an automated reader from the <a href="https://izw1.caltech.edu/ACE/ASC/DATA/level3/icmetable2.htm">Richardson and Cane ICME list</a> (copy of 22 Dec 2026) and spot-checked against known storms such as Oct 2003 and May 2024. The list only holds CMEs that reached Earth, so misses are not counted: that is what the "chance it hits" slider is for. Dst is not Kp; Adelaide needs about Kp 7 for the naked eye, which usually comes with an intense or stronger storm. Bz, the deciding factor, is only known at L1. Multi-CME events use the fastest transit speed.</div>
+</section>
+
+<section class="view" id="v-where">
+<h2>Where to go</h2>
+<p class="mute">Driving south gains under a degree of geomagnetic latitude. The real gains are darkness and an open southern horizon. Look south, a few degrees west of due south (bearing about 187°).</p>
+<div class="card">
+<svg class="chart" id="w-map" height="380" role="img" aria-label="Map of dark sites around Adelaide with geomagnetic latitude lines"></svg>
+<p class="small mute">Coastline sketched from a handful of points, not to survey accuracy. Dashed lines are geomagnetic latitude from a tilted-dipole estimate.</p>
+</div>
+<div class="card">
+<label for="w-v">If the go signal comes from L1 at <span id="w-vv"></span> km/s, you have <b id="w-min"></b> minutes</label>
+<input id="w-v" type="range" min="300" max="2000" step="10" value="600">
+<div class="scroll"><table class="stack" id="w-table"><thead><tr><th>Site</th><th>Geomag. lat.</th><th>From Adelaide</th><th>On the L1 signal?</th><th>Notes</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+</div>
+<nav aria-label="Pages">
+<a href="#storms" data-v="storms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="3"/><path d="M10 12h11M14 7l7 5-7 5"/></svg>Storms</a>
+<a href="#prior" data-v="prior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M6 16v-4M11 16V8M16 16v-6M21 16V5"/></svg>Prior</a>
+<a href="#where" data-v="where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.5-7-11a7 7 0 0 1 14 0c0 4.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Where</a>
+</nav>
+</div></main>
+
+<script>
+{
+const EV=[["19960527",-33,null,0],["19960701",-20,null,0],["19960807",-23,null,0],["19961223",-18,435,1],["19970110",-78,507,1],["19970209",-68,683,1],["19970410",-82,552,1],["19970421",-107,null,0],["19970515",-115,616,1],["19970526",-74,381,0],["19970608",-84,null,0],["19970619",-36,null,0],["19970715",-45,null,0],["19970803",-48,410,1],["19970817",-28,null,0],["19970903",-98,405,1],["19970921",-36,450,1],["19971001",-98,580,1],["19971010",-64,null,0],["19971010",-130,430,0],["19971026",-60,572,1],["19971106",-110,640,1],["19971122",-108,640,0],["19971123",-47,null,0],["19971210",-60,460,0],["19971230",-77,430,0],["19980106",-77,480,1],["19980109",-28,null,0],["19980120",-29,null,0],["19980121",-11,430,1],["19980128",-55,557,1],["19980204",-34,null,0],["19980217",-100,602,0],["19980218",-51,null,0],["19980304",-36,440,0],["19980325",-56,null,0],["19980330",-35,null,0],["19980411",-46,null,0],["19980501",-85,780,1],["19980504",-205,1150,1],["19980602",-1,null,0],["19980613",-55,null,0],["19980624",-25,null,0],["19980625",-101,null,0],["19980705",-30,null,0],["19980710",-35,null,0],["19980801",-6,null,0],["19980805",-138,null,0],["19980807",-62,null,0],["19980810",-27,null,0],["19980811",-19,null,0],["19980819",-67,null,0],["19980826",-155,1260,0],["19980923",-33,null,0],["19980924",-207,1020,0],["19981018",-112,510,1],["19981023",-52,null,0],["19981107",-81,570,1],["19981108",-149,740,1],["19981113",-131,520,0],["19981130",-15,null,0],["19981228",-58,null,0],["19990104",-29,null,0],["19990113",-112,null,0],["19990122",-52,null,0],["19990213",-17,null,0],["19990216",-7,null,0],["19990217",-34,null,0],["19990218",-123,870,0],["19990310",-81,null,0],["19990319",-30,null,0],["19990416",-91,520,1],["19990420",-29,null,0],["19990515",-13,null,0],["19990602",-6,null,0],["19990626",-41,760,1],["19990702",-26,null,0],["19990706",-4,620,0],["19990707",-1,null,0],["19990726",-38,560,0],["19990730",-52,710,1],["19990731",-39,510,1],["19990802",-16,null,0],["19990808",-47,null,0],["19990811",-13,615,0],["19990820",-66,510,0],["19990921",-41,null,0],["19990922",-173,770,1],["19991021",-237,561,1],["19991111",-69,null,0],["19991113",-106,null,0],["19991122",-41,null,0],["19991212",-85,null,0],["19991213",-33,null,0],["19991226",-8,null,0],["20000122",-97,530,1],["20000211",-25,630,1],["20000211",-133,915,1],["20000214",-67,815,1],["20000220",-26,560,1],["20000301",-43,null,0],["20000318",-3,null,0],["20000329",-60,null,0],["20000406",-288,860,1],["20000418",-14,510,0],["20000424",-61,null,0],["20000502",-37,530,0],["20000507",-10,null,0],["20000513",-2,603,0],["20000515",-32,null,0],["20000516",-92,500,0],["20000522",-10,830,0],["20000523",-147,650,0],["20000604",-35,403,0],["20000608",-90,1007,1],["20000611",-36,null,0],["20000612",-37,null,0],["20000618",-12,null,0],["20000623",-34,null,0],["20000626",-76,null,0],["20000701",-11,null,0],["20000710",0,609,1],["20000711",-26,null,0],["20000713",-43,940,1],["20000714",-57,null,0],["20000715",-301,1500,1],["20000719",-93,null,0],["20000723",-68,null,0],["20000726",-42,490,0],["20000728",-71,550,1],["20000810",-106,530,0],["20000811",-235,830,1],["20000902",-20,418,0],["20000908",-48,530,0],["20000917",-201,null,0],["20001003",-143,null,0],["20001005",-182,756,1],["20001012",-107,590,1],["20001028",-127,565,1],["20001106",-159,660,1],["20001108",-36,null,0],["20001111",-37,1200,0],["20001126",-80,null,0],["20001128",-119,720,0],["20001221",-1,null,0],["20001222",-62,380,1],["20010123",-61,680,1],["20010303",-73,610,0],["20010319",-149,520,0],["20010327",-87,null,0],["20010327",-51,850,1],["20010331",-387,690,1],["20010331",null,700,1],["20010404",-50,1020,0],["20010408",-59,1050,1],["20010411",-271,1290,1],["20010413",-77,990,1],["20010415",-36,null,0],["20010418",-114,null,0],["20010421",-102,null,0],["20010428",-47,1040,1],["20010503",-2,null,0],["20010507",-25,null,0],["20010508",-76,null,0],["20010511",-48,null,0],["20010527",-42,null,0],["20010607",-8,null,0],["20010627",-18,null,0],["20010708",-38,520,0],["20010713",-4,null,0],["20010803",-13,null,0],["20010815",-16,null,0],["20010817",-105,620,1],["20010830",-40,null,0],["20010901",-17,null,0],["20010913",-57,null,0],["20010923",-73,570,0],["20010925",-24,null,0],["20010929",-66,790,0],["20010930",-148,710,1],["20011001",-104,715,0],["20011002",-166,null,0],["20011004",null,null,0],["20011011",-71,780,1],["20011021",-187,870,1],["20011026",-27,417,0],["20011028",-157,694,0],["20011031",-106,null,0],["20011105",-73,null,0],["20011106",-292,1250,1],["20011119",-47,680,1],["20011124",-221,1370,1],["20011228",-10,null,0],["20011229",-58,580,0],["20020228",-71,null,0],["20020318",-37,667,0],["20020320",-13,null,0],["20020323",-100,625,0],["20020412",-32,null,0],["20020417",-127,750,1],["20020419",-149,863,1],["20020511",-110,610,1],["20020520",-36,420,1],["20020523",-109,1323,1],["20020717",-17,955,1],["20020719",-36,null,0],["20020731",-21,null,0],["20020801",-51,null,0],["20020801",-102,500,0],["20020818",-106,766,1],["20020829",-42,null,0],["20020907",-41,null,0],["20020907",-181,880,1],["20020908",-82,null,0],["20020919",-40,910,0],["20020930",-176,null,0],["20021002",-146,null,0],["20021116",-52,null,0],["20021217",-30,null,0],["20021220",-75,null,0],["20030126",-20,null,0],["20030201",-72,820,0],["20030217",-17,null,0],["20030320",-64,null,0],["20030509",-84,null,0],["20030529",-49,null,0],["20030529",-144,999,1],["20030530",-63,1078,1],["20030615",-68,null,0],["20030616",-141,650,0],["20030723",-26,null,0],["20030804",-60,null,0],["20030815",-11,null,0],["20030817",-148,630,1],["20031021",-61,null,0],["20031024",-36,760,0],["20031025",-49,null,0],["20031026",-52,null,0],["20031028",-32,1331,0],["20031029",-353,2185,1],["20031030",-383,2138,1],["20031120",-422,886,1],["20040109",-45,null,0],["20040122",-130,850,1],["20040123",-81,720,1],["20040217",-24,null,0],["20040403",-117,560,0],["20040426",0,null,0],["20040430",-34,null,0],["20040501",-13,null,0],["20040722",-99,920,1],["20040724",-136,890,0],["20040725",null,890,1],["20040726",-170,1302,1],["20040801",-33,null,0],["20040829",-129,null,0],["20040913",-38,960,1],["20040917",-33,500,1],["20041107",-374,720,0],["20041109",-263,830,1],["20041111",-92,1080,1],["20041211",-56,640,1],["20041227",-47,null,0],["20050107",-93,550,0],["20050108",null,570,1],["20050116",-65,640,1],["20050118",-80,1170,1],["20050121",-97,1210,1],["20050131",-28,null,0],["20050217",-80,null,0],["20050220",-43,500,1],["20050222",-2,null,0],["20050515",-247,1270,1],["20050520",-83,488,0],["20050528",-33,null,0],["20050529",-113,630,1],["20050530",null,430,0],["20050612",-106,650,0],["20050614",-34,null,0],["20050616",-40,null,0],["20050710",-92,720,0],["20050717",-67,null,0],["20050809",-23,477,0],["20050810",-47,null,0],["20050823",-2,null,0],["20050824",-216,790,1],["20050902",-60,840,0],["20050911",-139,1423,0],["20050912",-88,null,0],["20050913",-86,null,0],["20050915",-80,null,0],["20050920",-33,null,0],["20051031",-74,null,0],["20051231",-30,null,0],["20060205",-22,null,0],["20060413",-98,540,0],["20060414",null,null,0],["20060709",-27,488,1],["20060819",-79,620,1],["20060830",-35,440,0],["20060930",-21,null,0],["20061101",-28,null,0],["20061118",-20,null,0],["20061128",-66,null,0],["20061214",-162,1180,1],["20061215",null,null,0],["20061216",-56,980,1],["20070114",-18,null,0],["20071119",-59,437,1],["20080917",-20,null,0],["20081204",-26,null,0],["20081216",-15,350,0],["20090118",-6,null,0],["20090125",-29,null,0],["20090203",-42,null,0],["20090603",-21,null,0],["20090627",-5,320,0],["20090720",-83,300,0],["20090930",-7,380,0],["20091029",0,null,0],["20091113",-17,null,0],["20091212",-2,280,0],["20091219",-2,536,1],["20100101",-4,null,0],["20100207",-22,null,0],["20100211",-7,450,1],["20100219",-11,null,0],["20100221",-6,null,0],["20100222",-16,null,0],["20100405",-81,910,1],["20100409",-31,null,0],["20100411",-67,520,0],["20100430",-13,null,0],["20100528",-80,500,0],["20100620",-11,380,0],["20100803",-74,740,0],["20101030",-11,400,0],["20101228",-43,null,0],["20110124",-14,null,0],["20110204",-63,null,0],["20110218",-32,590,1],["20110306",-27,600,0],["20110329",-4,360,0],["20110528",-80,450,0],["20110604",-45,680,0],["20110617",-5,610,0],["20110706",-28,null,0],["20110714",-17,null,0],["20110804",-15,670,1],["20110805",-115,1100,1],["20110908",-7,null,0],["20110909",-75,680,0],["20110916",-16,null,0],["20110917",-72,540,0],["20110918",-30,null,0],["20110922",-29,600,0],["20110926",-118,870,0],["20111005",-43,530,0],["20111006",-22,null,0],["20111007",-33,null,0],["20111022",-7,null,0],["20111024",-147,630,0],["20111030",-29,430,0],["20111101",-66,350,1],["20111107",-5,null,0],["20111112",-13,650,0],["20111128",-25,670,1],["20111202",-14,null,0],["20111225",-7,null,0],["20111229",-16,null,0],["20120121",-10,650,0],["20120122",-71,670,1],["20120214",-67,null,0],["20120216",-22,null,0],["20120226",-57,620,0],["20120229",-22,null,0],["20120302",-50,null,0],["20120306",-23,920,1],["20120308",-145,1220,1],["20120315",-88,960,1],["20120423",-120,null,0],["20120425",-57,null,0],["20120516",-39,370,1],["20120608",-12,null,0],["20120616",-86,770,1],["20120704",-19,730,1],["20120708",-78,480,1],["20120714",-139,850,1],["20120721",-28,null,0],["20120901",-69,null,0],["20120903",-61,650,1],["20120904",-64,610,1],["20120906",-32,null,0],["20120930",-39,null,0],["20120930",-122,590,1],["20121002",-32,490,0],["20121008",-107,560,0],["20121012",-90,null,0],["20121031",-65,440,1],["20121109",1,null,0],["20121112",-108,530,0],["20121123",-40,770,1],["20121126",-8,660,1],["20121128",-1,null,0],["20121214",9,null,0],["20130117",-52,420,0],["20130118",-25,null,0],["20130213",-37,null,0],["20130216",-40,null,0],["20130317",-132,890,1],["20130320",-39,null,0],["20130413",-6,660,1],["20130430",-47,null,0],["20130501",-72,null,0],["20130525",-47,null,0],["20130606",-78,null,0],["20130608",-20,null,0],["20130627",-102,470,0],["20130705",-87,540,0],["20130712",-81,563,1],["20130820",-26,null,0],["20130822",-40,700,1],["20130824",-29,620,0],["20131002",-72,800,0],["20131008",-69,780,1],["20131108",-80,null,0],["20131111",-30,520,1],["20131130",-22,null,0],["20131215",-23,510,0],["20131224",-35,null,0],["20140205",-31,null,0],["20140207",-39,470,0],["20140210",-24,null,0],["20140215",-24,530,1],["20140217",-27,null,0],["20140218",-67,null,0],["20140219",-119,null,0],["20140220",-95,840,1],["20140405",-15,610,1],["20140411",-86,null,0],["20140418",-19,null,0],["20140419",-14,null,0],["20140420",-32,920,1],["20140429",-67,null,0],["20140607",-37,570,0],["20140819",-28,500,1],["20140912",-88,920,1],["20140917",-18,410,1],["20141110",-65,740,0],["20141221",-71,380,1],["20150102",-49,null,0],["20150103",-68,null,0],["20150107",-107,420,0],["20150316",7,null,0],["20150317",-234,840,1],["20150321",-56,null,0],["20150328",-42,null,0],["20150329",-40,null,0],["20150331",-13,null,0],["20150409",-9,660,0],["20150410",-85,null,0],["20150506",-35,null,0],["20150507",-15,340,1],["20150510",-57,null,0],["20150518",-47,null,0],["20150622",-198,1040,1],["20150624",-81,960,1],["20150626",-51,null,0],["20150713",-68,580,0],["20150807",-37,null,0],["20150815",-98,640,0],["20150826",-103,null,0],["20150907",-105,620,0],["20150913",-44,null,0],["20150920",-79,850,0],["20151024",-16,650,1],["20151104",-56,null,0],["20151106",-87,810,0],["20151219",-166,540,0],["20151231",-116,690,0],["20160118",-101,440,1],["20160124",-15,null,0],["20160305",-6,null,0],["20160320",-42,null,0],["20160414",-61,460,0],["20160417",-30,null,0],["20160719",-26,710,0],["20160724",-37,null,0],["20160725",-13,null,0],["20160802",-16,370,0],["20161012",-110,430,1],["20161104",-16,null,0],["20161109",-57,430,0],["20170404",-66,null,0],["20170409",-38,null,0],["20170413",-30,null,0],["20170527",-146,400,0],["20170716",-71,810,0],["20170821",-52,null,0],["20170906",-26,820,1],["20170907",-148,1210,1],["20171225",-26,null,0],["20180309",-39,470,1],["20180513",-21,null,0],["20180606",-23,null,0],["20180625",-47,null,0],["20180630",-10,null,0],["20180710",-4,null,0],["20180825",-176,410,0],["20180923",-41,null,0],["20190507",-4,null,0],["20190510",-54,490,0],["20190513",-68,null,0],["20190516",-14,420,0],["20190526",-21,null,0],["20191029",-19,380,0],["20191111",-29,null,0],["20200104",-26,null,0],["20200420",-68,330,0],["20201005",-41,300,0],["20201210",-14,720,1],["20210223",-25,670,0],["20210512",-61,620,0],["20210526",-28,700,0],["20210705",-18,null,0],["20210827",-82,460,1],["20210927",7,530,0],["20211001",-30,550,0],["20211012",-65,620,1],["20211103",-105,1100,1],["20211127",-12,510,0],["20220118",-44,820,0],["20220201",-66,590,1],["20220203",-56,null,0],["20220209",-60,540,0],["20220313",-85,660,1],["20220331",-19,770,1],["20220406",-26,530,0],["20220412",-24,560,0],["20220414",-81,550,1],["20220707",-81,410,0],["20220708",-37,600,0],["20220709",-18,null,0],["20220718",-61,530,0],["20220819",-38,560,0],["20220830",-8,null,0],["20220912",-17,400,0],["20221021",-76,null,0],["20221106",-92,null,0],["20221112",-9,null,0],["20230103",-61,420,0],["20230227",-132,1080,1],["20230301",-29,null,0],["20230302",-31,null,0],["20230312",-2,null,0],["20230315",-39,730,1],["20230323",-163,670,1],["20230418",-36,null,0],["20230423",-213,880,1],["20230509",-19,870,1],["20230512",-16,700,1],["20230520",-56,null,0],["20230707",-35,520,0],["20230714",-34,610,1],["20230716",-48,860,0],["20230725",-52,750,1],["20230805",-93,630,1],["20230902",-62,760,0],["20230917",-23,620,1],["20230918",-85,790,1],["20230924",-69,680,0],["20230928",-47,null,0],["20231005",-17,550,0],["20231112",-38,630,1],["20231201",-107,680,1],["20231215",-30,690,0],["20231217",-77,670,1],["20240103",-22,540,0],["20240123",-15,null,0],["20240126",-10,490,1],["20240321",-72,430,0],["20240324",-128,1120,1],["20240430",-26,null,0],["20240502",-89,null,0],["20240510",-406,1830,1],["20240512",null,1380,1],["20240517",-88,550,0],["20240628",-107,540,0],["20240715",-13,null,0],["20240723",7,440,0],["20240730",-28,630,0],["20240731",-25,900,1],["20240810",-188,510,1],["20240817",-20,530,1],["20240827",-76,400,0],["20240831",-51,null,0],["20240902",-21,null,0],["20240904",10,530,0],["20241006",-96,620,1],["20241008",-148,450,0],["20241010",-333,1120,1],["20241012",null,null,0],["20241129",-9,540,0],["20241217",-28,850,0],["20241231",-212,900,1],["20250102",-99,null,0],["20250202",-24,590,0],["20250401",-36,null,0],["20250415",-138,730,1],["20250511",-37,null,0],["20250526",0,null,0],["20250601",-119,1410,1],["20250602",-108,780,0],["20250604",-50,null,0],["20250607",-41,460,0],["20250611",-101,null,0],["20250726",-17,550,0],["20250901",-78,850,1],["20250906",-50,990,0],["20250927",-86,null,0],["20251107",-58,1350,1],["20251110",-16,null,0],["20251112",-217,1080,1],["20251112",-143,1260,1],["20251117",-3,null,0],["20251210",-82,700,1],["20260109",-47,830,0],["20260110",-74,810,0],["20260119",-236,1650,1],["20260204",-65,670,0],["20260220",-11,null,0],["20260320",-9,630,0],["20260320",-96,700,0],["20260325",-38,670,0],["20260328",-43,null,0],["20260403",-89,1050,0],["20260504",-72,500,0],["20260519",-41,660,0],["20260525",-18,null,0],["20260530",-45,650,0],["20260613",-23,720,0],["20260616",-5,null,0],["20260630",-19,480,0],["20260703",-150,680,0]];
+const ISO={"-42.5":[[136.2,-34.579],[136.3,-34.587],[136.4,-34.596],[136.5,-34.605],[136.6,-34.613],[136.7,-34.622],[136.8,-34.631],[136.9,-34.64],[137.0,-34.649],[137.1,-34.657],[137.2,-34.666],[137.3,-34.675],[137.4,-34.684],[137.5,-34.693],[137.6,-34.702],[137.7,-34.711],[137.8,-34.72],[137.9,-34.729],[138.0,-34.739],[138.1,-34.748],[138.2,-34.757],[138.3,-34.766],[138.4,-34.775],[138.5,-34.785],[138.6,-34.794],[138.7,-34.803],[138.8,-34.812],[138.9,-34.822],[139.0,-34.831],[139.1,-34.841],[139.2,-34.85],[139.3,-34.859],[139.4,-34.869],[139.5,-34.878],[139.6,-34.888],[139.7,-34.897],[139.8,-34.907]],"-43":[[136.2,-35.081],[136.3,-35.09],[136.4,-35.099],[136.5,-35.107],[136.6,-35.116],[136.7,-35.125],[136.8,-35.134],[136.9,-35.143],[137.0,-35.152],[137.1,-35.16],[137.2,-35.169],[137.3,-35.178],[137.4,-35.187],[137.5,-35.196],[137.6,-35.205],[137.7,-35.214],[137.8,-35.223],[137.9,-35.233],[138.0,-35.242],[138.1,-35.251],[138.2,-35.26],[138.3,-35.269],[138.4,-35.278],[138.5,-35.288],[138.6,-35.297],[138.7,-35.306],[138.8,-35.316],[138.9,-35.325],[139.0,-35.334],[139.1,-35.344],[139.2,-35.353],[139.3,-35.363],[139.4,-35.372],[139.5,-35.382],[139.6,-35.391],[139.7,-35.401],[139.8,-35.41]],"-43.5":[[136.2,-35.584],[136.3,-35.593],[136.4,-35.602],[136.5,-35.61],[136.6,-35.619],[136.7,-35.628],[136.8,-35.637],[136.9,-35.646],[137.0,-35.654],[137.1,-35.663],[137.2,-35.672],[137.3,-35.681],[137.4,-35.69],[137.5,-35.699],[137.6,-35.708],[137.7,-35.717],[137.8,-35.727],[137.9,-35.736],[138.0,-35.745],[138.1,-35.754],[138.2,-35.763],[138.3,-35.772],[138.4,-35.782],[138.5,-35.791],[138.6,-35.8],[138.7,-35.81],[138.8,-35.819],[138.9,-35.828],[139.0,-35.838],[139.1,-35.847],[139.2,-35.857],[139.3,-35.866],[139.4,-35.876],[139.5,-35.885],[139.6,-35.895],[139.7,-35.904],[139.8,-35.914]],"-44":[[136.2,-36.087],[136.3,-36.096],[136.4,-36.104],[136.5,-36.113],[136.6,-36.122],[136.7,-36.131],[136.8,-36.14],[136.9,-36.149],[137.0,-36.157],[137.1,-36.166],[137.2,-36.175],[137.3,-36.184],[137.4,-36.193],[137.5,-36.202],[137.6,-36.211],[137.7,-36.221],[137.8,-36.23],[137.9,-36.239],[138.0,-36.248],[138.1,-36.257],[138.2,-36.266],[138.3,-36.276],[138.4,-36.285],[138.5,-36.294],[138.6,-36.304],[138.7,-36.313],[138.8,-36.322],[138.9,-36.332],[139.0,-36.341],[139.1,-36.351],[139.2,-36.36],[139.3,-36.37],[139.4,-36.379],[139.5,-36.389],[139.6,-36.398],[139.7,-36.408],[139.8,-36.418]]};
+const AU=1.496e8, L1=1.5e6;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tex=(el,s)=>{const e=$(el);if(!e)return;if(window.katex){try{katex.render(s,e,{displayMode:true,throwOnError:false})}catch(x){e.textContent=s}}else e.textContent=s};
+const fmtA=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Adelaide',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- routing ---------- */
+const VIEWS=['storms','prior','where'];
+const route=()=>{let h=location.hash.slice(1);if(!VIEWS.includes(h))h='prior';for(const v of VIEWS){$('v-'+v).classList.toggle('on',v===h)}for(const a of document.querySelectorAll('nav a'))a.setAttribute('aria-current',a.dataset.v===h?'page':'false');draw()};
+addEventListener('hashchange',route);
+
+/* ---------- prior ---------- */
+const Width={ANY:'ANY',HALO:'HALO',NOT_HALO:'NOT_HALO'};
+const Mode={SPEED:'SPEED',HOURS:'HOURS'};
+let mode=Mode.SPEED;
+const usable=EV.filter(e=>e[1]!==null&&e[2]);
+function prior(v,width,thr,win){
+  const lo=v*(1-win),hi=v*(1+win);
+  const m=usable.filter(e=>e[2]>=lo&&e[2]<=hi&&(width===Width.ANY||(width===Width.HALO?e[3]===1:e[3]===0)));
+  const k=m.filter(e=>e[1]<=thr).length,n=m.length;
+  return {k,n,p:(k+1)/(n+2),lo,hi,ci:betaCI(k+1,n-k+1)};
+}
+function betaCI(a,b){const N=2000;let c=[],s=0;for(let i=0;i<N;i++){const x=(i+.5)/N;s+=Math.exp((a-1)*Math.log(x)+(b-1)*Math.log(1-x));c.push(s)}let q5=0,q95=1;for(let i=0;i<N;i++){if(c[i]/s>=.05&&!q5)q5=(i+.5)/N;if(c[i]/s>=.95){q95=(i+.5)/N;break}}return[q5,q95]}
+const pct=x=>Math.round(x*100)+'%';
+function speedNow(){if(mode===Mode.HOURS){return Math.round(AU/(+$('p-h').value*3600))}return +$('p-v').value}
+function drawPrior(){
+  const v=speedNow(),w=$('p-w').value,thr=+$('p-t').value,win=+$('p-k').value/100;
+  $('p-vv').textContent=$('p-v').value;$('p-hv').textContent=$('p-h').value;$('p-kv').textContent=$('p-k').value;
+  const r=prior(v,w,thr,win);
+  const base=usable.filter(e=>e[1]<=thr).length/usable.length;
+  $('p-big').innerHTML=esc(pct(r.p))+'<small>odds of Dst ≤ '+esc(thr)+' nT</small>';
+  $('p-say').textContent=r.n?`${r.k} of the ${r.n} past CMEs between ${Math.round(r.lo)} and ${Math.round(r.hi)} km/s${w===Width.HALO?' (halos only)':w===Width.NOT_HALO?' (non-halos)':''} reached the threshold. Across all ${usable.length} with a known speed it was ${pct(base)}.`:'No past events match; widen the window.';
+  $('p-ci').textContent=`90% range for the true rate: ${pct(r.ci[0])} to ${pct(r.ci[1])}.${mode===Mode.HOURS?' That transit time means about '+v+' km/s.':''}`;
+  tex('m-post',`P(S\\mid v,w)=\\frac{k+1}{n+2}=\\frac{${r.k}+1}{${r.n}+2}\\approx ${r.p.toFixed(2)}`);
+  scatter(v,win,thr,w);bars(w,thr);decide(r.p);
+}
+function scatter(v,win,thr,w){
+  const svg=$('p-chart'),W=svg.clientWidth||600,H=300,ml=46,mr=12,mt=12,mb=36;
+  const xs=s=>ml+(Math.log(s)-Math.log(250))/(Math.log(2400)-Math.log(250))*(W-ml-mr);
+  const ys=d=>mt+(Math.max(-450,Math.min(20,d))-20)/(-470)*(H-mt-mb);
+  let g=`<rect x="${xs(v*(1-win))}" y="${mt}" width="${xs(v*(1+win))-xs(v*(1-win))}" height="${H-mt-mb}" fill="var(--gold)" opacity=".14"/>`;
+  for(const d of [0,-100,-200,-300,-400])g+=`<line x1="${ml}" x2="${W-mr}" y1="${ys(d)}" y2="${ys(d)}" stroke="var(--line)"/><text x="${ml-6}" y="${ys(d)+4}" text-anchor="end">${d}</text>`;
+  for(const s of [300,500,1000,2000])g+=`<text x="${xs(s)}" y="${H-mb+18}" text-anchor="middle">${s}</text>`;
+  g+=`<text x="${(W+ml)/2}" y="${H-4}" text-anchor="middle">transit speed, km/s</text><text x="12" y="${mt+8}" transform="rotate(-90 12 ${mt+8})" text-anchor="end">Dst, nT</text>`;
+  g+=`<line x1="${ml}" x2="${W-mr}" y1="${ys(thr)}" y2="${ys(thr)}" stroke="var(--red)" stroke-dasharray="5 4"/>`;
+  for(const e of usable){const dim=(w===Width.HALO&&!e[3])||(w===Width.NOT_HALO&&e[3]);g+=`<circle cx="${xs(e[2])}" cy="${ys(e[1])}" r="3.2" fill="${e[3]?'var(--green)':'var(--mute)'}" opacity="${dim?.15:.75}"><title>${e[0].slice(0,4)}-${e[0].slice(4,6)}-${e[0].slice(6)}: ${e[2]} km/s, Dst ${e[1]}</title></circle>`}
+  g+=`<line x1="${xs(v)}" x2="${xs(v)}" y1="${mt}" y2="${H-mb}" stroke="var(--gold)" stroke-width="2"/>`;
+  svg.innerHTML=g;
+}
+function bars(w,thr){
+  const B=[[0,500,'under 500'],[500,700,'500 to 700'],[700,1000,'700 to 1000'],[1000,9999,'1000 and up']];
+  $('p-bars').innerHTML=B.map(([a,b,l])=>{const s=usable.filter(e=>e[2]>=a&&e[2]<b&&(w===Width.ANY||(w===Width.HALO?e[3]===1:e[3]===0)));const k=s.filter(e=>e[1]<=thr).length;const p=s.length?k/s.length:0;return`<div class="r"><span>${l} km/s</span><span class="t"><span class="f" style="width:${(p*100).toFixed(1)}%;display:block"></span></span><span>${pct(p)} <span class="mute small">${k}/${s.length}</span></span></div>`}).join('');
+}
+const SITES=[
+ {id:'ADL',name:'Adelaide city',lon:138.60,lat:-34.93,gm:-42.6,drive:0,dist:'0',cl:0.02,note:'City light washes out all but big storms'},
+ {id:'KUI',name:'Kuitpo Forest',lon:138.68,lat:-35.22,gm:-42.9,drive:45,dist:'about 45 min',cl:0.1,note:'Adelaide Hills; closed on total fire ban days'},
+ {id:'VIC',name:'Victor Harbor',lon:138.62,lat:-35.55,gm:-43.2,drive:66,dist:'about 1 h 6 min',cl:0.15,note:'Open ocean to the south'},
+ {id:'SWR',name:'Swan Reach (dark sky reserve)',lon:139.60,lat:-34.57,gm:-42.2,drive:null,dist:'about 100 km',cl:0.2,note:'Darkest near Adelaide, but north-east; core is 4WD only'},
+ {id:'INN',name:'Innes National Park',lon:136.85,lat:-35.25,gm:-43.1,drive:null,dist:'about 300 km',cl:0.5,note:'Very dark; an overnight trip, campgrounds bookable'},
+ {id:'FCH',name:'Flinders Chase, Kangaroo Is.',lon:136.70,lat:-36.05,gm:-43.9,drive:null,dist:'ferry',cl:0.8,note:'Darkest on the island; not reachable on the night'}];
+const clStore=store.get('aurora-cl',{});
+function decide(p){
+  const hit=+$('d-hit').value/100,clr=+$('d-clear').value/100;$('d-hitv').textContent=$('d-hit').value;$('d-clearv').textContent=$('d-clear').value;
+  const go=p*hit*clr;
+  tex('m-go',`P_{\\text{go}}=P(S)\\,P(\\text{hit})\\,P(\\text{clear})=${p.toFixed(2)}\\times${hit.toFixed(2)}\\times${clr.toFixed(2)}\\approx${go.toFixed(3)}\\qquad\\text{go if }P_{\\text{go}}>\\tfrac{C}{L}`);
+  $('d-sites').innerHTML='<div class="scroll"><table class="stack"><thead><tr><th>Site</th><th>C/L</th><th>Verdict</th></tr></thead><tbody>'+SITES.slice(1).map(s=>{const cl=clStore[s.id]??s.cl;const ok=go>cl;return`<tr><td>${esc(s.name)}</td><td><input aria-label="C/L for ${esc(s.name)}" data-cl="${s.id}" type="number" step="0.01" min="0" max="1" value="${cl}" style="max-width:6em"></td><td><span class="pill ${ok?'ok':'no'}">${ok?'Worth it':'Not worth it'}</span></td></tr>`}).join('')+'</tbody></table></div>';
+}
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.cl){clStore[e.target.dataset.cl]=Math.max(0,Math.min(1,+e.target.value||0));store.set('aurora-cl',clStore);drawPrior()}});
+for(const b of document.querySelectorAll('#p-mode button'))b.addEventListener('click',()=>{mode=b.dataset.v;for(const c of document.querySelectorAll('#p-mode button'))c.setAttribute('aria-pressed',c===b);$('p-speed-box').hidden=mode!==Mode.SPEED;$('p-hours-box').hidden=mode!==Mode.HOURS;drawPrior()});
+for(const id of ['p-v','p-h','p-w','p-t','p-k','d-hit','d-clear'])$(id).addEventListener('input',drawPrior);
+
+/* ---------- sun altitude for darkness ---------- */
+function sunAlt(ms,lat,lon){const r=Math.PI/180,d=(ms-946728000000)/864e5,g=(357.529+.98560028*d)*r,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*d)*r,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),gmst=(18.697374558+24.06570982441908*d)%24,H=(gmst*15+lon)*r-ra;return Math.asin(Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(H))/r}
+const dark=ms=>sunAlt(ms,-34.93,138.6)<-12;
+
+/* ---------- storms ---------- */
+let sigs=store.get('aurora-signals',null);
+if(!sigs){const t=Date.now();sigs=[{name:'Example: fast halo CME',launch:t-6*36e5,arrive:t+30*36e5,width:'HALO',hit:80,sample:true}]}
+function drawSignals(){
+  store.set('aurora-signals',sigs);
+  if(!sigs.length){$('s-list').innerHTML='<p class="mute">No signals yet.</p>';return}
+  $('s-list').innerHTML=sigs.map((s,i)=>{const hrs=(s.arrive-s.launch)/36e5;const v=hrs>0?Math.round(AU/(hrs*3600)):null;const r=v?prior(v,s.width,-100,.25):null;const pd=r?r.p*s.hit/100:null;const dk=dark(s.arrive);
+   return`<div class="card"><div class="row" style="align-items:center"><div style="flex:3 1 200px"><h3>${esc(s.name)}</h3>${s.sample?'<span class="small mute">Sample entry, delete it once you add your own.</span>':''}</div><div style="flex:0 0 auto"><button class="ghost" data-del="${i}" type="button">Delete</button></div></div>
+   <div class="scroll"><table class="stack"><thead><tr><th>Arrives (Adelaide)</th><th>Transit speed</th><th>Prior, Dst ≤ −100</th><th>With hit chance</th><th>Dark then?</th></tr></thead><tbody><tr><td>${esc(fmtA.format(new Date(s.arrive)))}</td><td>${v?esc(v)+' km/s':'check times'}</td><td>${r?esc(pct(r.p))+' <span class="mute small">('+r.k+'/'+r.n+')</span>':''}</td><td>${pd!==null?esc(pct(pd)):''}</td><td><span class="pill ${dk?'ok':'meh'}">${dk?'Yes':'No, daylight or twilight'}</span></td></tr></tbody></table></div>
+   <p class="small mute">Arrival forecasts miss by about 13 hours on average, so check the hours either side too.</p></div>`}).join('');
+}
+$('s-list').addEventListener('click',e=>{const i=e.target.dataset?.del;if(i!==undefined){sigs.splice(+i,1);drawSignals()}});
+$('s-add').addEventListener('click',()=>{const L=Date.parse($('s-launch').value),A=Date.parse($('s-arrive').value);if(!(L<A)){$('s-msg').textContent='Set a launch time earlier than the arrival time.';return}
+ sigs=sigs.filter(s=>!s.sample);sigs.unshift({name:$('s-name').value.trim()||'Unnamed signal',launch:L,arrive:A,width:$('s-width').value,hit:Math.max(0,Math.min(100,+$('s-hit').value||0))});$('s-msg').textContent='Added.';drawSignals()});
+function drawCount(){const v=+$('c-v').value;$('c-vv').textContent=v;$('c-min').textContent=Math.round(L1/v/60);tex('m-l1',`\\Delta t=\\frac{d_{L1}}{v}=\\frac{1.5\\times10^{6}\\ \\mathrm{km}}{${v}\\ \\mathrm{km/s}}\\approx${Math.round(L1/v/60)}\\ \\mathrm{min}`)}
+$('c-v').addEventListener('input',drawCount);
+
+/* ---------- NOAA file loader ---------- */
+$('f-json').addEventListener('change',async e=>{const out=[];for(const f of e.target.files){try{{const j=JSON.parse(await f.text());window.__auroraIngest&&window.__auroraIngest(f.name,j);out.push(readNoaa(f.name,j))}}catch(x){out.push(`<p><b>${esc(f.name)}</b>: not valid JSON.</p>`)}}$('f-out').innerHTML=out.join('')});
+function rowsOf(j){if(Array.isArray(j)&&Array.isArray(j[0])&&typeof j[0][0]==='string'){const h=j[0];return j.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}return Array.isArray(j)?j:[]}
+function readNoaa(name,j){
+  const n=esc(name);
+  if(j&&j.coordinates){const pts=j.coordinates.filter(c=>Math.round(c[0])===139&&c[1]<=-35&&c[1]>=-60);const here=pts.find(c=>c[1]===-35);const mx=pts.reduce((a,c)=>c[2]>a[2]?c:a,[0,0,0]);return`<div class="card"><h3>${n}: OVATION</h3><p>Forecast for ${esc(j['Forecast Time']||'?')}. Value over Adelaide's longitude at 35°S: <b>${here?esc(here[2]):'n/a'}</b>. Highest along that longitude: <b>${esc(mx[2])}</b> at ${esc(mx[1])}°.</p><p class="small mute">The oval's edge needs to come within about 4 to 5° of you to show on the horizon.</p></div>`}
+  const rows=rowsOf(j);if(!rows.length)return`<p><b>${n}</b>: no rows recognised.</p>`;
+  const k0=rows[0];const key=ks=>ks.find(k=>k in k0);
+  const kp=key(['estimated_kp','kp_index','kp','Kp']),bz=key(['bz_gsm','bz']),sp=key(['proton_speed','speed','flow_speed']),tt=key(['time_tag','time']);
+  let html=`<div class="card"><h3>${n}</h3>`;
+  if(kp){const vals=rows.map(r=>({t:r[tt],k:parseFloat(r[kp])})).filter(r=>!isNaN(r.k));const last=vals[vals.length-1];const mx=vals.reduce((a,r)=>r.k>a.k?r:a,vals[0]);const toMs=t=>Date.parse(String(t).replace(' ','T')+(String(t).endsWith('Z')?'':'Z'));
+    html+=`<p>Latest Kp ${esc(last.k)} at ${esc(fmtA.format(new Date(toMs(last.t))))}. Highest in the file: <b>Kp ${esc(mx.k)}</b> at ${esc(fmtA.format(new Date(toMs(mx.t))))}, ${dark(toMs(mx.t))?'in darkness in Adelaide':'not in Adelaide darkness'}.</p><p class="small mute">Adelaide needs about Kp 7 for the naked eye.</p>`}
+  if(bz){const v=rows.map(r=>parseFloat(r[bz])).filter(x=>!isNaN(x));const last=v[v.length-1],mn=Math.min(...v.slice(-60));html+=`<p>Latest Bz ${esc(last)} nT; most southward in the last hour of data ${esc(mn)} nT. Strongly negative (southward) Bz sustained over time is what drives storms.</p>`}
+  if(sp){const v=rows.map(r=>parseFloat(r[sp])).filter(x=>!isNaN(x));const last=v[v.length-1];html+=`<p>Latest solar wind speed ${esc(Math.round(last))} km/s, so about <b>${Math.round(L1/last/60)} minutes</b> of warning.</p>`}
+  if(!kp&&!bz&&!sp)html+=`<p>Fields found: ${esc(Object.keys(k0).join(', '))}. None of them is one this page reads yet.</p>`;
+  return html+'</div>';
+}
+
+/* ---------- where ---------- */
+const COAST=[
+ [[138.0,-33.18],[137.62,-33.93],[137.48,-34.5],[137.02,-34.9],[136.88,-35.3],[137.0,-35.24],[137.75,-35.08],[137.92,-34.42],[138.15,-34.19],[138.5,-34.6],[138.5,-34.92],[138.47,-35.15],[138.45,-35.34],[138.1,-35.6],[138.45,-35.62],[138.62,-35.56],[138.78,-35.52],[138.88,-35.56],[139.4,-35.9],[139.85,-36.4]],
+ [[138.13,-35.84],[137.64,-35.66],[136.6,-35.75],[136.7,-36.06],[137.2,-36.0],[137.8,-35.98],[138.13,-35.84]],
+ [[135.86,-34.72],[135.97,-35.0],[136.2,-34.9],[136.4,-34.2]]];
+function drawMap(){
+  const svg=$('w-map'),W=svg.clientWidth||600,H=380,x0=135.8,x1=140.0,y0=-33.9,y1=-36.3;
+  const X=lo=>(lo-x0)/(x1-x0)*W,Y=la=>(la-y0)/(y1-y0)*H;
+  const v=+$('w-v').value,mins=L1/v/60;
+  let g='';
+  for(const [t,pts] of Object.entries(ISO)){g+=`<polyline points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--gold)" stroke-dasharray="4 5" opacity=".7"/><text x="${W-6}" y="${Y(pts[pts.length-1][1])-4}" text-anchor="end">${t}°</text>`}
+  for(const c of COAST)g+=`<polyline points="${c.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="var(--mute)" stroke-width="1.5"/>`;
+  const adl=SITES[0];
+  for(const s of SITES){const ok=s.drive!==null&&s.drive<=mins;const col=s.id==='ADL'?'var(--ink)':ok?'var(--green)':'var(--red)';
+    if(s.id!=='ADL')g+=`<line x1="${X(adl.lon)}" y1="${Y(adl.lat)}" x2="${X(s.lon)}" y2="${Y(s.lat)}" stroke="${col}" opacity=".35"/>`;
+    const right=s.lon<138.2||s.id==='SWR'?false:true;
+    g+=`<circle cx="${X(s.lon)}" cy="${Y(s.lat)}" r="6" fill="${col}"/><text class="lab" x="${X(s.lon)+(right?10:-10)}" y="${Y(s.lat)+4}" text-anchor="${right?'start':'end'}">${esc(s.name.replace(' (dark sky reserve)',''))}</text>`}
+  g+=`<text x="8" y="${H-10}">Look south ↓</text>`;
+  svg.innerHTML=g;
+  $('w-vv').textContent=v;$('w-min').textContent=Math.round(mins);
+  $('w-table').tBodies[0].innerHTML=SITES.map(s=>{const ok=s.drive!==null&&s.drive<=mins;return`<tr><td>${esc(s.name)}</td><td>${s.gm}°</td><td>${esc(s.dist)}</td><td><span class="pill ${s.id==='ADL'||ok?'ok':s.drive===null?'no':'meh'}">${s.id==='ADL'?'Already there':ok?'Yes':s.drive===null?'No, plan ahead':'Too far'}</span></td><td>${esc(s.note)}</td></tr>`}).join('');
+}
+$('w-v').addEventListener('input',drawMap);
+
+function draw(){drawPrior();drawCount();drawSignals();drawMap()}
+const ro=new ResizeObserver(()=>{drawPrior();drawMap()});ro.observe(document.body);
+window.__auroraKatex=()=>{drawPrior();drawCount()};
+route();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" onload="window.__auroraKatex&&window.__auroraKatex()"></script>
+<script>
+{
+const TZ='Australia/Adelaide';
+const HOME={lat:-34.93,lon:138.60};
+const Chance=Object.freeze({UNKNOWN:'UNKNOWN',NO:'NO',SLIM:'SLIM',MAYBE:'MAYBE',GOOD:'GOOD',ON:'ON'});
+const Now=Object.freeze({UNKNOWN:'UNKNOWN',QUIET:'QUIET',BUILDING:'BUILDING',ON:'ON'});
+const View=Object.freeze({SIMPLE:'SIMPLE',DETAILED:'DETAILED'});
+const Source=Object.freeze({LIVE:'LIVE',SAVED:'SAVED',FILE:'FILE'});
+const FEEDS={
+ kpFc:'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json',
+ kpNow:'https://services.swpc.noaa.gov/json/planetary_k_index_1m.json',
+ mag:'https://services.swpc.noaa.gov/products/solar-wind/mag-2-hour.json',
+ plasma:'https://services.swpc.noaa.gov/products/solar-wind/plasma-2-hour.json',
+ cloud:'https://api.open-meteo.com/v1/forecast?latitude=-35.2&longitude=138.7&hourly=cloud_cover&forecast_days=4&timeformat=unixtime&timezone=GMT'};
+const MAX_AGE={kpFc:36*36e5,kpNow:36e5,mag:36e5,plasma:36e5,cloud:24*36e5};
+const L1_KM=1.5e6;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtT=new Intl.DateTimeFormat('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+const fmtD=new Intl.DateTimeFormat('en-AU',{timeZone:TZ,weekday:'short'});
+const tm=ms=>fmtT.format(new Date(ms)).replace(/\s/g,' ');
+const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<2?'just now':m<90?m+' min ago':Math.round(m/60)+' hours ago'};
+
+/* ---------- info markers ---------- */
+const I_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/></svg>';
+const open=new Set();
+const info=k=>`<button class="i" type="button" data-i="${k}" aria-expanded="${open.has(k)}" aria-controls="more-${k}" aria-label="Why? More detail">${I_SVG}</button>`;
+const more=(k,html)=>`<div class="more" id="more-${k}" ${open.has(k)?'':'hidden'}>${html}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button.i');if(!b)return;const k=b.dataset.i,box=$('more-'+k);if(!box)return;const on=box.hidden;box.hidden=!on;b.setAttribute('aria-expanded',on);on?open.add(k):open.delete(k)});
+
+/* ---------- time, sun, moon ---------- */
+function tzOff(ms){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(ms).map(x=>[x.type,x.value]));return Date.UTC(+p.year,p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-Math.floor(ms/1000)*1000}
+function localNoon(ms){const off=tzOff(ms),l=new Date(ms+off);return Date.UTC(l.getUTCFullYear(),l.getUTCMonth(),l.getUTCDate(),12)-off}
+function sunAlt(ms,lat,lon){const r=Math.PI/180,d=(ms-946728000000)/864e5,g=(357.529+.98560028*d)*r,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*d)*r,ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),gmst=(18.697374558+24.06570982441908*d)%24,H=(gmst*15+lon)*r-ra;return Math.asin(Math.sin(lat*r)*Math.sin(dec)+Math.cos(lat*r)*Math.cos(dec)*Math.cos(H))/r}
+const isDark=ms=>sunAlt(ms,HOME.lat,HOME.lon)<-12;
+function darkWindow(noon){let a=null,b=null;for(let t=noon;t<noon+864e5;t+=5*6e4){if(isDark(t)){if(a===null)a=t;b=t+5*6e4}}return{noon,a,b}}
+function nightList(n){let s=localNoon(Date.now()-12*36e5);const first=darkWindow(s);if(first.b!==null&&Date.now()>first.b)s=localNoon(s+36*36e5);const out=[];for(let i=0;i<n;i++)out.push(darkWindow(localNoon(s+i*864e5+6*36e5)));return out}
+function moonLit(ms){const P=29.530588853,age=(((ms-947182440000)/864e5)%P+P)%P;return(1-Math.cos(2*Math.PI*age/P))/2}
+
+/* ---------- data ---------- */
+const state={};
+const keep={get(k){try{return JSON.parse(localStorage.getItem('aurora-simple-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('aurora-simple-'+k,JSON.stringify(v))}catch(e){}}};
+for(const k of Object.keys(FEEDS)){const v=keep.get(k);if(v&&v.t&&Date.now()-v.t<MAX_AGE[k])state[k]={...v,src:Source.SAVED}}
+function rows(j){if(Array.isArray(j)&&Array.isArray(j[0])&&typeof j[0][0]==='string'&&isNaN(+j[0][1])){const h=j[0];return j.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]])))}return Array.isArray(j)?j:[]}
+const toMs=t=>{const s=String(t).trim().replace(' ','T');return Date.parse(/Z$|[+-]\d\d:?\d\d$/.test(s)?s:s+'Z')};
+const num=x=>{const v=parseFloat(x);return isFinite(v)?v:null};
+function kindOf(j){
+ if(j&&j.hourly&&Array.isArray(j.hourly.cloud_cover))return'cloud';
+ const r=rows(j);if(!r.length||typeof r[0]!=='object')return null;const k=r[0];
+ if('bz_gsm' in k)return'mag';
+ if('speed' in k&&'density' in k)return'plasma';
+ if('estimated_kp' in k||'kp_index' in k)return'kpNow';
+ if('kp' in k&&('observed' in k||'noaa_scale' in k))return'kpFc';
+ return null}
+function parse(kind,j){
+ if(kind==='cloud'){const h=j.hourly;return h.time.map((t,i)=>({t:(typeof t==='number'?t*1000:toMs(t)),c:num(h.cloud_cover[i])})).filter(x=>x.c!==null)}
+ const r=rows(j);
+ if(kind==='kpFc')return r.map(x=>({t:toMs(x.time_tag),k:num(x.kp),obs:String(x.observed||'')})).filter(x=>x.k!==null&&isFinite(x.t));
+ if(kind==='kpNow')return r.map(x=>({t:toMs(x.time_tag),k:num(x.estimated_kp??x.kp_index)})).filter(x=>x.k!==null&&isFinite(x.t)).slice(-30);
+ if(kind==='mag')return r.map(x=>({t:toMs(x.time_tag),bz:num(x.bz_gsm)})).filter(x=>x.bz!==null&&isFinite(x.t));
+ if(kind==='plasma')return r.map(x=>({t:toMs(x.time_tag),v:num(x.speed)})).filter(x=>x.v!==null&&isFinite(x.t));
+ return[]}
+function ingest(name,j,src=Source.FILE){const kind=kindOf(j);if(!kind)return null;const data=parse(kind,j);if(!data.length)return null;const rec={t:Date.now(),data};keep.set(kind,rec);state[kind]={...rec,src};render();return kind}
+window.__auroraIngest=(n,j)=>ingest(n,j,Source.FILE);
+let lastTry=null,lastFail=0;
+async function fetchAll(){
+ lastTry=Date.now();lastFail=0;$('upd').textContent='Checking…';
+ await Promise.allSettled(Object.entries(FEEDS).map(async([k,u])=>{try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();const kind=kindOf(j);if(kind!==k)throw 0;const data=parse(k,j);if(!data.length)throw 0;const rec={t:Date.now(),data};keep.set(k,rec);state[k]={...rec,src:Source.LIVE}}catch(e){lastFail++}}));
+ render()}
+
+/* ---------- judging ---------- */
+function chanceOfKp(k){if(k===null||k===undefined)return Chance.UNKNOWN;if(k>=6.67)return Chance.GOOD;if(k>=5.67)return Chance.MAYBE;if(k>=4.67)return Chance.SLIM;return Chance.NO}
+function nightKp(w){const fc=state.kpFc?.data;if(!fc||w.a===null)return null;const bins=fc.filter(x=>x.t<w.b&&x.t+3*36e5>w.a);if(!bins.length)return null;const top=bins.reduce((m,x)=>x.k>m.k?x:m,bins[0]);return{k:top.k,from:Math.max(top.t,w.a),to:Math.min(top.t+3*36e5,w.b),pred:/pred/i.test(top.obs)}}
+function nightCloud(w){const c=state.cloud?.data;if(!c||w.a===null)return null;const h=c.filter(x=>x.t>=w.a-18e5&&x.t<=w.b);if(!h.length)return null;return Math.round(h.reduce((s,x)=>s+x.c,0)/h.length)}
+function nowState(){
+ const kp=state.kpNow?.data,mag=state.mag?.data,pl=state.plasma?.data;
+ if(!kp&&!mag)return{s:Now.UNKNOWN};
+ const kNow=kp?kp[kp.length-1].k:null;
+ const recent=mag?mag.filter(x=>x.t>Date.now()-40*6e4):[];
+ const bz=recent.length?recent.reduce((s,x)=>s+x.bz,0)/recent.length:(mag?mag[mag.length-1].bz:null);
+ const v=pl?pl[pl.length-1].v:null;
+ const out={kNow,bz,v};
+ if(kNow!==null&&kNow>=6.67)return{...out,s:isDark(Date.now())?Now.ON:Now.BUILDING,strongDay:!isDark(Date.now())};
+ if((bz!==null&&bz<=-10&&(v===null||v>=500))||(kNow!==null&&kNow>=5.67))return{...out,s:Now.BUILDING};
+ return{...out,s:Now.QUIET}}
+
+const WORDS={
+ [Chance.GOOD]:['Good chance tonight','Good chance'],
+ [Chance.MAYBE]:['Worth a look tonight','Maybe'],
+ [Chance.SLIM]:['Small chance tonight','Small chance'],
+ [Chance.NO]:['Not tonight','Quiet'],
+ [Chance.UNKNOWN]:['Can’t check right now','Not known'],
+ [Chance.ON]:['It’s happening now','Now']};
+const KP_TABLE='<table><thead><tr><th>Storm level (Kp)</th><th>From Adelaide</th></tr></thead><tbody><tr><td>0 to 4</td><td>Nothing to see</td></tr><tr><td>5</td><td>Very unlikely, even on camera</td></tr><tr><td>6</td><td>Maybe a faint glow on a phone photo from a dark spot</td></tr><tr><td>7</td><td>Often visible to the eye, low in the south</td></tr><tr><td>8 to 9</td><td>Bright, can be seen even near town</td></tr></tbody></table>';
+
+function render(){
+ const nights=nightList(3),ns=nowState();
+ const t0=nights[0],nk0=nightKp(t0);
+ let c=nk0?chanceOfKp(nk0.k):Chance.UNKNOWN;
+ const live=ns.s===Now.ON;if(live)c=Chance.ON;
+ const hero=$('hero');hero.className='hero t-'+c;
+ $('h-word').textContent=WORDS[c][0];$('h-i').innerHTML=info('hero');
+ const when=nk0?`${tm(nk0.from)} and ${tm(nk0.to)}`:'';
+ const SAY={
+  [Chance.ON]:'Go somewhere dark, face south and look low on the sky. Take a photo with your phone too, it often shows more than your eyes.',
+  [Chance.GOOD]:`A strong storm is forecast while it’s dark. Best between ${when}. Go somewhere dark and look south.`,
+  [Chance.MAYBE]:`A storm is forecast, but it may be faint. Your best bet is a phone photo looking south from a dark spot, between ${when}.`,
+  [Chance.SLIM]:'Some activity is forecast, but probably not enough to see from here.',
+  [Chance.NO]:'The forecast is quiet. There won’t be anything to see from here.',
+  [Chance.UNKNOWN]:'The forecast didn’t load. Try again a bit later.'};
+ $('h-say').textContent=SAY[c];
+ let why;
+ if(c===Chance.UNKNOWN)why=`<p>This page gets its forecast from the US space weather forecasters (NOAA). It couldn’t reach them just now.</p><p>If this keeps happening, the page may be open inside the Claude app, which blocks it from reaching other websites. It works when opened from its own web address.</p>`;
+ else if(c===Chance.ON)why=`<p>Space weather satellites show a strong storm happening right now (storm level Kp ${ns.kNow.toFixed(1)} on a 0 to 9 scale), and it’s dark here.</p><p>Storms like this can fade within an hour, so it’s worth going now rather than later.</p>${KP_TABLE}`;
+ else why=`<p>This comes from the US space weather forecasters’ 3-day outlook (NOAA). They rate how strong a storm will be on a 0 to 9 scale called Kp. The highest they forecast while it’s dark here tonight is <b>Kp ${nk0.k.toFixed(1)}</b>.</p>${KP_TABLE}<p>Forecasts a day or more ahead are rough. The arrival time of a solar storm can be out by about half a day, and whether it’s strong enough is only known 15 to 60 minutes before it reaches us, when it passes a satellite between us and the Sun.</p><p class="small mute">Kp levels for Adelaide follow the Bureau of Meteorology’s aurora guide. ${state.kpFc?.src===Source.LIVE?'Forecast checked '+ago(state.kpFc.t)+'.':state.kpFc?'Forecast saved '+ago(state.kpFc.t)+'.':''}</p>`;
+ $('h-more').innerHTML=more('hero',why);
+
+ const facts=[];
+ if(t0.a!==null)facts.push(['When',`Dark from ${tm(t0.a)} to ${tm(t0.b)}`,'dark','<p>The sky has to be properly dark to see the lights, which is once the Sun is well below the horizon (more than 12° down). Your phone works this out itself, so it’s always right even when the forecast won’t load.</p>']);
+ const cl=nightCloud(t0);
+ facts.push(['Clouds',cl===null?'Not known':cl<30?'Mostly clear':cl<70?'Some cloud':'Cloudy, which may block the view','cloud',cl===null?'<p>The weather forecast didn’t load.</p>':`<p>On average <b>${cl}%</b> of the sky is forecast to be covered by cloud over the hills south of Adelaide during tonight’s dark hours.</p><p class="small mute">From the Open-Meteo weather forecast.</p>`]);
+ const lit=moonLit((t0.a??Date.now())+3*36e5);
+ facts.push(['Moon',lit>0.6?'Bright, so faint lights are harder to see':lit<0.3?'Dim, good for viewing':'Half lit','moon',`<p>The Moon is about <b>${Math.round(lit*100)}%</b> lit tonight. Moonlight washes out a faint aurora the same way city lights do.</p>`]);
+ const NOW_TXT={[Now.ON]:'Strong, look now',[Now.BUILDING]:ns.strongDay?'Strong, but it’s still light':'Stirring, worth keeping an eye on',[Now.QUIET]:'Quiet',[Now.UNKNOWN]:'Not known'};
+ const mins=ns.v?Math.round(L1_KM/ns.v/60):null;
+ facts.push(['Right now',NOW_TXT[ns.s],'now',ns.s===Now.UNKNOWN?'<p>The live satellite readings didn’t load.</p>':`<p>Satellites about 1.5 million km away, towards the Sun, measure the solar wind before it reaches us. Storms build when it’s fast and its magnetic field points south.</p><table><tbody>${ns.v!==null?`<tr><td>Speed</td><td>${Math.round(ns.v)} km/s</td></tr>`:''}${ns.bz!=null?`<tr><td>Field direction (Bz)</td><td>${ns.bz.toFixed(1)} nT ${ns.bz<=-10?'(south, storm-driving)':ns.bz<0?'(slightly south)':'(north, calm)'}</td></tr>`:''}${ns.kNow!=null?`<tr><td>Storm level now</td><td>Kp ${ns.kNow.toFixed(1)}</td></tr>`:''}</tbody></table>${mins?`<p>At this speed, what the satellites see now reaches Earth in about <b>${mins} minutes</b>.</p>`:''}`]);
+ $('facts').innerHTML=facts.map(([k,v,id,m])=>`<li><span class="k">${k}</span><span>${esc(v)} ${info(id)}${more(id,m)}</span></li>`).join('');
+
+ $('nights').innerHTML=nights.map((w,i)=>{const nk=nightKp(w);const ch=nk?chanceOfKp(nk.k):Chance.UNKNOWN;return`<div class="night t-${ch}"><div class="d">${i===0?'Tonight':esc(fmtD.format(new Date(w.noon)))+' night'}</div><div class="w">${WORDS[ch][1]}</div><span class="dot" aria-hidden="true"></span></div>`}).join('');
+
+ $('w-i').innerHTML=info('where');
+ $('w-more').innerHTML=more('where','<p>Driving south hardly brings you closer to the lights. What matters is getting away from city lights to a place with a clear, low view to the south.</p><p>Face south, a little to the right of due south. The lights usually show as a glow or tall stripes low on the horizon. To the eye they can look grey or pale; a phone photo often shows green and pink.</p><p>A firm “it’s on” only comes 15 to 60 minutes ahead, so the nearer spots are the ones you can reach in time.</p>');
+ const SPOTS=[
+  ['Your own backyard','Fine for a big storm if you can get away from streetlights',null],
+  ['Kuitpo Forest','About 45 minutes from Adelaide. Closed on total fire ban days.','Kuitpo Forest, South Australia'],
+  ['Victor Harbor','About an hour. Open sea to the south.','Victor Harbor, South Australia']];
+ $('spots').innerHTML=SPOTS.map(([n,d,q])=>`<div class="spot"><div><b>${esc(n)}</b><div class="small mute">${esc(d)}</div></div>${q?`<a class="btn" href="https://maps.apple.com/?daddr=${encodeURIComponent(q)}&dirflg=d" target="_blank" rel="noopener">Directions</a>`:''}</div>`).join('');
+
+ const srcs=Object.values(state).map(s=>s.src);
+ let u;
+ if(srcs.includes(Source.LIVE))u='Checked '+ago(Math.max(...Object.values(state).filter(s=>s.src===Source.LIVE).map(s=>s.t)))+'.';
+ else if(srcs.includes(Source.FILE))u='Using files loaded by hand.';
+ else if(srcs.length)u='Couldn’t reach the forecast, so this uses the one saved '+ago(Math.max(...Object.values(state).map(s=>s.t)))+'.';
+ else u=lastTry?'Couldn’t reach the forecast.':'Not checked yet.';
+ $('upd').textContent=u;
+ $('home-i').innerHTML=info('home');
+ $('home-more').innerHTML=more('home','<p><b>Keep it on your Home Screen:</b> in Safari, tap the Share button, then “Add to Home Screen”. It then opens like an app.</p><p>The page checks the forecast when you open it and every 15 minutes while it stays open. It can’t send alerts by itself yet.</p>');
+}
+
+/* ---------- views ---------- */
+const OLD=['storms','prior','where'];
+function setView(v){const d=v===View.DETAILED;$('simple').hidden=d;$('detail').hidden=!d;document.body.classList.toggle('detail',d);if(d){if(!OLD.includes(location.hash.slice(1)))location.hash='prior';else dispatchEvent(new Event('hashchange'))}else if(OLD.includes(location.hash.slice(1)))history.replaceState(null,'',location.pathname+location.search);scrollTo(0,0)}
+$('to-detail').addEventListener('click',()=>setView(View.DETAILED));
+$('to-simple').addEventListener('click',()=>setView(View.SIMPLE));
+$('refresh').addEventListener('click',fetchAll);
+setView(OLD.includes(location.hash.slice(1))?View.DETAILED:View.SIMPLE);
+render();fetchAll();
+setInterval(fetchAll,15*6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(lastTry||0)>5*6e4)fetchAll()});
+setInterval(render,6e4);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input:not([type=file]),textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
